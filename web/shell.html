@@ -13,7 +13,14 @@
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
                touch-action: none; -webkit-user-select: none; user-select: none; }
-  canvas { display: block; touch-action: none; outline: none; }
+  /* SDL keeps the inline CSS size from the first window size, so after a
+     rotation the canvas stayed portrait-sized (squeezed left, touches
+     mapped wrong). The canvas always fills the viewport; main_loop()
+     matches its backbuffer to innerWidth/innerHeight. */
+  canvas { display: block; touch-action: none; outline: none;
+           position: fixed; inset: 0; width: 100% !important; height: 100% !important; }
+  #err { position: fixed; inset: auto 0 0 0; padding: .5em; background: #600;
+         color: #fff; font: 14px system-ui, sans-serif; white-space: pre-wrap; }
   #start { position: fixed; inset: 0; display: flex; flex-direction: column;
            align-items: center; justify-content: center; gap: 1em;
            background: #000; color: #fff; font: 20px system-ui, sans-serif; }
@@ -26,6 +33,14 @@
 <div id="start"><img src="icon-192.png" alt=""><span id="msg">Loading…</span></div>
 <script>
   var start = document.getElementById('start'), msg = document.getElementById('msg');
+  // Show crashes on screen instead of a silent freeze (no console on phones).
+  function showError(t) {
+    var e = document.getElementById('err');
+    if (!e) { e = document.createElement('div'); e.id = 'err'; document.body.appendChild(e); }
+    e.textContent = 'Error: ' + t;
+  }
+  window.addEventListener('error', function (ev) { showError(ev.message); });
+  window.addEventListener('unhandledrejection', function (ev) { showError(ev.reason); });
   var Module = {
     canvas: document.getElementById('canvas'),
     setStatus: function (t) { if (t) msg.textContent = t; },
@@ -33,6 +48,7 @@
       start.classList.add('ready');
       msg.textContent = 'Tap to play';
     },
+    onAbort: function (t) { showError(t); },
     printErr: function (t) { console.error(t); }
   };
   // One tap: fullscreen + landscape lock + unlock audio (all need a gesture).
