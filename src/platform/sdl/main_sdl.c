@@ -343,6 +343,21 @@ static void draw_touch_overlay(app_t *a)
     chevron(a->ren, (int)g.jx, (int)g.jy, (int)(g.jr * 0.45f), 0,
             jheld ? 255 : 180);
 
+    /* corner taps: Esc (X, top-left) and pause (||, top-right) */
+    float cb = (float)h * 0.08f, cm = (float)h * 0.03f;
+    SDL_FRect esc = { cm, cm, cb, cb }, pau = { (float)w - cm - cb, cm, cb, cb };
+    SDL_SetRenderDrawColor(a->ren, 30, 30, 40, 90);
+    SDL_RenderFillRectF(a->ren, &esc);
+    SDL_RenderFillRectF(a->ren, &pau);
+    SDL_SetRenderDrawColor(a->ren, 255, 255, 255, 160);
+    float i = cb * 0.28f;
+    SDL_RenderDrawLineF(a->ren, esc.x + i, esc.y + i, esc.x + cb - i, esc.y + cb - i);
+    SDL_RenderDrawLineF(a->ren, esc.x + cb - i, esc.y + i, esc.x + i, esc.y + cb - i);
+    SDL_FRect b1 = { pau.x + cb * 0.3f, pau.y + i, cb * 0.13f, cb - 2 * i };
+    SDL_FRect b2 = { pau.x + cb * 0.57f, pau.y + i, cb * 0.13f, cb - 2 * i };
+    SDL_RenderFillRectF(a->ren, &b1);
+    SDL_RenderFillRectF(a->ren, &b2);
+
     SDL_RenderSetScale(a->ren, 1.0f, 1.0f);
 }
 
@@ -379,6 +394,16 @@ static void apply_audio(app_t *a)
 static void main_loop(void *ud)
 {
     app_t *a = ud;
+#ifdef __EMSCRIPTEN__
+    {
+        int vw = EM_ASM_INT({ return window.innerWidth; });
+        int vh = EM_ASM_INT({ return window.innerHeight; });
+        int cw, ch;
+        SDL_GetWindowSize(a->win, &cw, &ch);
+        if (vw > 0 && vh > 0 && (vw != cw || vh != ch))
+            SDL_SetWindowSize(a->win, vw, vh);
+    }
+#endif
     pump_events(a);
 
     uint64_t now = SDL_GetPerformanceCounter();
@@ -456,6 +481,16 @@ int main(int argc, char **argv)
     a->show_touch = true;                /* always on for touch devices */
     Uint32 win_flags = SDL_WINDOW_FULLSCREEN | SDL_WINDOW_ALLOW_HIGHDPI;
     int win_w = SR_SCREEN_W * 3, win_h = SR_SCREEN_H * 3 * 6 / 5;
+#elif defined(__EMSCRIPTEN__)
+    /* browser: touch UI on touch devices (or ?touch in the URL); the
+     * canvas tracks the viewport size, see main_loop() */
+    a->show_touch = EM_ASM_INT({
+        return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
+               location.search.indexOf('touch') >= 0;
+    });
+    Uint32 win_flags = SDL_WINDOW_ALLOW_HIGHDPI;
+    int win_w = EM_ASM_INT({ return window.innerWidth; });
+    int win_h = EM_ASM_INT({ return window.innerHeight; });
 #else
     a->show_touch = SDL_GetHintBoolean("SR_TOUCH_UI", SDL_FALSE);
     Uint32 win_flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;

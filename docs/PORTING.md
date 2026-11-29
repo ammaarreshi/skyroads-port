@@ -38,6 +38,13 @@ SDL2 maps to the browser via Emscripten's SDL port; the 36 Hz tick is
 driven from requestAnimationFrame with the same rational accumulator used
 on desktop, so game speed is identical.
 
+On phones and tablets (any touch screen, or `?touch` in the URL) the web
+build shows the same on-screen controls as iOS, the canvas follows the
+viewport, and the first tap goes fullscreen + landscape and unlocks audio.
+`web/` holds the page shell and the PWA manifest/icons, so it can be added
+to the Android home screen. `.github/workflows/pages.yml` publishes it to
+GitHub Pages, downloading the freeware data at build time (never committed).
+
 ## iOS (verified on iPhone 17 Pro / iOS 26.5 simulator)
 
 The CMake project has a first-class iOS branch: SDL2 is fetched and built

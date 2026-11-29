@@ -1,0 +1,51 @@
+# Builds the web version and publishes it to GitHub Pages.
+# The game data is Bluemoon's freeware release: it is downloaded at build
+# time (checksum-pinned) and only ends up in the published site, never in
+# this repository.
+name: Web (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Game data (Bluemoon freeware)
+        run: |
+          curl -fsSL -o /tmp/skyroads.zip http://www.bluemoon.ee/history/skyroads/skyroads.zip
+          echo "24762fe14196a642224288fe2063c9d0c0033be9c5b4b2f97fded09390803ee4  /tmp/skyroads.zip" | sha256sum -c
+          unzip -o /tmp/skyroads.zip -x SKYROADS.EXE readme.txt
+      - uses: mymindstorm/setup-emsdk@v14
+      - name: Build
+        run: |
+          emcmake cmake -B build-web -S . -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-web
+          mkdir site
+          cp build-web/skyroads.html site/index.html
+          cp build-web/skyroads.js build-web/skyroads.wasm build-web/skyroads.data \
+             build-web/manifest.webmanifest build-web/icon-192.png build-web/icon-512.png site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>SkyRoads</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
+               touch-action: none; -webkit-user-select: none; user-select: none; }
+  canvas { display: block; touch-action: none; outline: none; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; gap: 1em;
+           background: #000; color: #fff; font: 20px system-ui, sans-serif; }
+  #start img { width: 96px; height: 96px; border-radius: 20px; }
+  #start.ready { cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+<div id="start"><img src="icon-192.png" alt=""><span id="msg">Loading…</span></div>
+<script>
+  var start = document.getElementById('start'), msg = document.getElementById('msg');
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    setStatus: function (t) { if (t) msg.textContent = t; },
+    onRuntimeInitialized: function () {
+      start.classList.add('ready');
+      msg.textContent = 'Tap to play';
+    },
+    printErr: function (t) { console.error(t); }
+  };
+  // One tap: fullscreen + landscape lock + unlock audio (all need a gesture).
+  start.addEventListener('click', function () {
+    if (!start.classList.contains('ready')) return;
+    start.remove();
+    var el = document.documentElement;
+    var fs = el.requestFullscreen ? el.requestFullscreen() : null;
+    if (fs && fs.then) fs.then(function () {
+      if (screen.orientation && screen.orientation.lock)
+        screen.orientation.lock('landscape').catch(function () {});
+    }).catch(function () {});
+    var ctx = Module.SDL2 && Module.SDL2.audioContext;
+    if (ctx && ctx.resume) ctx.resume();
+    Module.canvas.focus();
+  });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
